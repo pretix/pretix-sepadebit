@@ -1,4 +1,7 @@
 import importlib
+import string
+from random import choices
+
 import pytest
 from datetime import timedelta
 from django.core.exceptions import ObjectDoesNotExist
@@ -17,9 +20,11 @@ from pretix.base.models import (
 from unittest import mock
 
 from pretix_sepadebit.models import SepaDueDate
-from pretix_sepadebit.payment import SepaDebit
+from pretix_sepadebit.payment import SepaDebit, generate_payment_reference
 from pretix_sepadebit.signals import mail_placeholders, send_payment_reminders
 from pretix_sepadebit.views import EventExportListView, OrganizerExportListView
+from pretix.base.payment import PaymentException
+
 
 migration = importlib.import_module("pretix_sepadebit.migrations.0007_sepaduedate")
 
@@ -379,3 +384,33 @@ def test_organizer_get_unexported(mail_setup):
 
         ue = view.get_unexported()
         assert len(ue) == 8
+
+
+@pytest.mark.parametrize(
+    "slug, code, prefix, expected",
+    [
+        ("shop", "H0NVC", None, "SHOP-H0NVC"),
+        ("shop", "H0NVC", "", "SHOP-H0NVC"),
+        ("shop", "H0NVC", "INV", "INV-SHOP-H0NVC"),
+    ],
+)
+def test_builds_reference(slug, code, prefix, expected):
+    assert generate_payment_reference(slug, code, prefix) == expected
+
+
+def test_exactly_35_chars_is_allowed():
+    slug = "A" * 29
+    ref = generate_payment_reference(slug, "H0NVC", None)
+    print(ref)
+    assert ref == f"{slug}-H0NVC"
+    assert len(ref) == 35
+
+
+def test_too_long_raises():
+    with pytest.raises(PaymentException):
+        generate_payment_reference("A" * 30, "H0NVC", "A" * 31)
+
+
+def test_long_code_raises():
+    with pytest.raises(PaymentException):
+        generate_payment_reference("shop", "X" * 40, None)
