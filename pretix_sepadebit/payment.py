@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Optional, Union
 
 import logging
 from collections import OrderedDict
@@ -83,6 +83,23 @@ class SEPAPaymentProviderForm(PaymentProviderForm):
 
         return d
 
+
+def generate_payment_reference(slug: str, code: str, prefix: Optional[str]) -> str:
+    prefix = f"{prefix}-" if prefix else ""
+    slug = f"{slug.upper()}-"
+    code = code.upper()
+
+    ref = f"{prefix}{slug}{code}"
+
+    if len(ref) > 35:
+        divider = "...-"
+        remainder = 35 - (len(prefix) + len(divider) + len(code))
+        ref = f"{prefix}{slug[:remainder]}{divider}{code}"
+
+    if len(ref) > 35:
+        raise PaymentException("Payment reference is too long (>35) and cannot be shortened: {}".format(ref))
+
+    return ref
 
 class SepaDebit(BasePaymentProvider):
     identifier = "sepadebit"
@@ -397,9 +414,8 @@ class SepaDebit(BasePaymentProvider):
 
     def execute_payment(self, request: HttpRequest, payment: OrderPayment):
         due_date, reminded = self._due_date_reminded()
-        ref = "%s-%s" % (self.event.slug.upper(), payment.order.code)
-        if self.settings.reference_prefix:
-            ref = self.settings.reference_prefix + "-" + ref
+        ref = generate_payment_reference(self.event.slug, payment.order.code,
+                                         self.event.settings.payment_sepadebit_reference_prefix)
 
         try:
             payment.info_data = {
