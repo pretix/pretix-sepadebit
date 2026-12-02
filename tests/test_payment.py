@@ -7,7 +7,12 @@ from django.utils.timezone import now
 from django_scopes import scopes_disabled
 from pretix.base.email import get_email_context
 from pretix.base.models import (
-    Event, Item, Order, OrderPayment, Organizer, Quota,
+    Event,
+    Item,
+    Order,
+    OrderPayment,
+    Organizer,
+    Quota,
 )
 from unittest import mock
 
@@ -23,6 +28,9 @@ migration = importlib.import_module("pretix_sepadebit.migrations.0007_sepaduedat
 def event():
     # IBAN and BIC are random  values
     o = Organizer.objects.create(name="Dummy", slug="dummy")
+    o.enable_plugin("pretix_sepadebit")
+    o.save()
+
     event = Event.objects.create(
         organizer=o,
         name="Dummy",

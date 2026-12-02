@@ -19,7 +19,9 @@ from pretix.base.email import get_available_placeholders
 from pretix.base.forms import PlaceholderValidator
 from pretix.base.models import Order, OrderPayment, OrderRefund, Quota
 from pretix.base.payment import (
-    BasePaymentProvider, PaymentException, PaymentProviderForm,
+    BasePaymentProvider,
+    PaymentException,
+    PaymentProviderForm,
 )
 
 from pretix_sepadebit.models import SepaDueDate
@@ -32,7 +34,9 @@ class NotBlocklisted:
         self.pp = pp
 
     def __call__(self, value):
-        def _compare(iban, prefix):  # Compare IBAN with pretix ignoring the check digits
+        def _compare(
+            iban, prefix
+        ):  # Compare IBAN with pretix ignoring the check digits
             iban = iban[:2] + iban[4:]
             prefix = prefix[:2] + prefix[4:]
             return iban.startswith(prefix)
@@ -333,11 +337,13 @@ class SepaDebit(BasePaymentProvider):
                         validators=[
                             RegexValidator(
                                 regex=r"^[a-zA-Z0-9':?,(+.)/ÄäÖöÜüß&*$% -]+$",
-                                message=_("Account holder name can only contain characters from A-Z, Ä, Ö, Ü, ß as "
-                                          "well as select special characters (&*$%%':?.,-+()/ )."),
+                                message=_(
+                                    "Account holder name can only contain characters from A-Z, Ä, Ö, Ü, ß as "
+                                    "well as select special characters (&*$%%':?.,-+()/ )."
+                                ),
                             )
-                        ]
-                    )
+                        ],
+                    ),
                 ),
                 (
                     "iban",
