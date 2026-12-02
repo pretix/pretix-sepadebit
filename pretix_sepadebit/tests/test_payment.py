@@ -7,7 +7,12 @@ from django.utils.timezone import now
 from django_scopes import scopes_disabled
 from pretix.base.email import get_email_context
 from pretix.base.models import (
-    Event, Item, Order, OrderPayment, Organizer, Quota,
+    Event,
+    Item,
+    Order,
+    OrderPayment,
+    Organizer,
+    Quota,
 )
 from unittest import mock
 

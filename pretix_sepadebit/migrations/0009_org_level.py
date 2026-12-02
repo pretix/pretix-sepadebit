@@ -5,11 +5,17 @@ from django.db.models import Exists, OuterRef, Q
 
 
 def activate_plugin(apps, schema_editor):
-    Event = apps.get_model('pretixbase', 'Event')
-    Organizer = apps.get_model('pretixbase', 'Organizer')
-    SepaExport = apps.get_model('pretix_sepadebit', 'SepaExport')
+    Event = apps.get_model("pretixbase", "Event")
+    Organizer = apps.get_model("pretixbase", "Organizer")
+    SepaExport = apps.get_model("pretix_sepadebit", "SepaExport")
     qs = Organizer.objects.filter(
-        Q(Exists(Event.objects.filter(organizer_id=OuterRef("pk"), plugins__contains="pretix_sepadebit")))
+        Q(
+            Exists(
+                Event.objects.filter(
+                    organizer_id=OuterRef("pk"), plugins__contains="pretix_sepadebit"
+                )
+            )
+        )
         | Q(Exists(SepaExport.objects.filter(organizer_id=OuterRef("pk"))))
     )
     for org in qs:

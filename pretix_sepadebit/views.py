@@ -3,7 +3,6 @@ import logging
 import os
 from collections import defaultdict
 from decimal import Decimal
-
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -16,12 +15,13 @@ from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
-from django.views.generic import DetailView, ListView, DeleteView
+from django.views.generic import DeleteView, DetailView, ListView
 from functools import reduce
 from operator import or_
 from pretix.base.models import Event, Order, OrderPayment, OrderRefund
 from pretix.control.permissions import (
-    EventPermissionRequiredMixin, OrganizerPermissionRequiredMixin,
+    EventPermissionRequiredMixin,
+    OrganizerPermissionRequiredMixin,
 )
 from pretix.control.views.organizer import OrganizerDetailViewMixin
 from sepaxml import SepaDD, validation
@@ -37,7 +37,12 @@ class ExportForm(forms.Form):
         choices=(
             ("split", _("Generate one file per collection date")),
             ("move", _("Export all debits in one file with the same collection date")),
-            ("mix", _("Export all debits with their correct collection dates in one file (file might be rejected by some banks)")),
+            (
+                "mix",
+                _(
+                    "Export all debits with their correct collection dates in one file (file might be rejected by some banks)"
+                ),
+            ),
         ),
         initial="multiple",
         widget=forms.RadioSelect,
@@ -55,7 +60,9 @@ class ExportListView(ListView):
             data=self.request.POST if "export-mode" in self.request.POST else None,
             prefix="export",
             initial={
-                "mode": self.settings_holder.settings.get("payment_sepadebit_export_mode", "split")
+                "mode": self.settings_holder.settings.get(
+                    "payment_sepadebit_export_mode", "split"
+                )
             },
         )
 
@@ -102,10 +109,14 @@ class ExportListView(ListView):
         self._event_cache = {}
 
         if not self.export_form.is_valid():
-            messages.warning(request, _("Your input was invalid, please see below for details."))
+            messages.warning(
+                request, _("Your input was invalid, please see below for details.")
+            )
             return self.get(request, *args, **kwargs)
 
-        self.settings_holder.settings.set("payment_sepadebit_export_mode", self.export_form.cleaned_data["mode"])
+        self.settings_holder.settings.set(
+            "payment_sepadebit_export_mode", self.export_form.cleaned_data["mode"]
+        )
 
         valid_payments = defaultdict(list)
         files = {}
@@ -122,7 +133,8 @@ class ExportListView(ListView):
                     now().astimezone(payment.order.event.timezone).date(),
                     payment.sepadebit_due.date,
                 )
-            ) for payment in payments
+            )
+            for payment in payments
         )
         latest_collection_date = max(collection_dates)
         for payment in payments:

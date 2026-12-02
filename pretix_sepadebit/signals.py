@@ -13,10 +13,14 @@ from pretix.base.services.placeholders import SimpleFunctionalTextPlaceholder
 from pretix.base.settings import settings_hierarkey
 from pretix.base.shredder import BaseDataShredder
 from pretix.base.signals import (
-    event_live_issues, logentry_display, periodic_task,
-    register_data_exporters, register_data_shredders,
+    event_live_issues,
+    logentry_display,
+    periodic_task,
+    register_data_exporters,
+    register_data_shredders,
     register_multievent_data_exporters,
-    register_payment_providers, register_text_placeholders,
+    register_payment_providers,
+    register_text_placeholders,
 )
 from pretix.base.templatetags.money import money_filter
 from pretix.control.signals import nav_event, nav_organizer
