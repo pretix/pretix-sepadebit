@@ -97,9 +97,14 @@ def generate_payment_reference(slug: str, code: str, prefix: Optional[str]) -> s
         ref = f"{prefix}{slug[:remainder]}{divider}{code}"
 
     if len(ref) > 35:
-        raise PaymentException("Payment reference is too long (>35) and cannot be shortened: {}".format(ref))
+        raise PaymentException(
+            "Payment reference is too long (>35) and cannot be shortened: {}".format(
+                ref
+            )
+        )
 
     return ref
+
 
 class SepaDebit(BasePaymentProvider):
     identifier = "sepadebit"
@@ -414,8 +419,11 @@ class SepaDebit(BasePaymentProvider):
 
     def execute_payment(self, request: HttpRequest, payment: OrderPayment):
         due_date, reminded = self._due_date_reminded()
-        ref = generate_payment_reference(self.event.slug, payment.order.code,
-                                         self.event.settings.payment_sepadebit_reference_prefix)
+        ref = generate_payment_reference(
+            self.event.slug,
+            payment.order.code,
+            self.event.settings.payment_sepadebit_reference_prefix,
+        )
 
         try:
             payment.info_data = {

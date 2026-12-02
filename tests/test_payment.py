@@ -1,7 +1,4 @@
 import importlib
-import string
-from random import choices
-
 import pytest
 from datetime import timedelta
 from django.core.exceptions import ObjectDoesNotExist
@@ -17,14 +14,13 @@ from pretix.base.models import (
     Organizer,
     Quota,
 )
+from pretix.base.payment import PaymentException
 from unittest import mock
 
 from pretix_sepadebit.models import SepaDueDate
 from pretix_sepadebit.payment import SepaDebit, generate_payment_reference
 from pretix_sepadebit.signals import mail_placeholders, send_payment_reminders
 from pretix_sepadebit.views import EventExportListView, OrganizerExportListView
-from pretix.base.payment import PaymentException
-
 
 migration = importlib.import_module("pretix_sepadebit.migrations.0007_sepaduedate")
 
