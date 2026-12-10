@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Optional, Union
 
 import logging
 from collections import OrderedDict
@@ -19,7 +19,9 @@ from pretix.base.email import get_available_placeholders
 from pretix.base.forms import PlaceholderValidator
 from pretix.base.models import Order, OrderPayment, OrderRefund, Quota
 from pretix.base.payment import (
-    BasePaymentProvider, PaymentException, PaymentProviderForm,
+    BasePaymentProvider,
+    PaymentException,
+    PaymentProviderForm,
 )
 
 from pretix_sepadebit.models import SepaDueDate
@@ -32,7 +34,9 @@ class NotBlocklisted:
         self.pp = pp
 
     def __call__(self, value):
-        def _compare(iban, prefix):  # Compare IBAN with pretix ignoring the check digits
+        def _compare(
+            iban, prefix
+        ):  # Compare IBAN with pretix ignoring the check digits
             iban = iban[:2] + iban[4:]
             prefix = prefix[:2] + prefix[4:]
             return iban.startswith(prefix)
@@ -78,6 +82,28 @@ class SEPAPaymentProviderForm(PaymentProviderForm):
                         )
 
         return d
+
+
+def generate_payment_reference(slug: str, code: str, prefix: Optional[str]) -> str:
+    prefix = f"{prefix}-" if prefix else ""
+    slug = f"{slug.upper()}-"
+    code = code.upper()
+
+    ref = f"{prefix}{slug}{code}"
+
+    if len(ref) > 35:
+        divider = "...-"
+        remainder = 35 - (len(prefix) + len(divider) + len(code))
+        ref = f"{prefix}{slug[:remainder]}{divider}{code}"
+
+    if len(ref) > 35:
+        raise PaymentException(
+            "Payment reference is too long (>35) and cannot be shortened: {}".format(
+                ref
+            )
+        )
+
+    return ref
 
 
 class SepaDebit(BasePaymentProvider):
@@ -333,11 +359,13 @@ class SepaDebit(BasePaymentProvider):
                         validators=[
                             RegexValidator(
                                 regex=r"^[a-zA-Z0-9':?,(+.)/ÄäÖöÜüß&*$% -]+$",
-                                message=_("Account holder name can only contain characters from A-Z, Ä, Ö, Ü, ß as "
-                                          "well as select special characters (&*$%%':?.,-+()/ )."),
+                                message=_(
+                                    "Account holder name can only contain characters from A-Z, Ä, Ö, Ü, ß as "
+                                    "well as select special characters (&*$%%':?.,-+()/ )."
+                                ),
                             )
-                        ]
-                    )
+                        ],
+                    ),
                 ),
                 (
                     "iban",
@@ -391,9 +419,11 @@ class SepaDebit(BasePaymentProvider):
 
     def execute_payment(self, request: HttpRequest, payment: OrderPayment):
         due_date, reminded = self._due_date_reminded()
-        ref = "%s-%s" % (self.event.slug.upper(), payment.order.code)
-        if self.settings.reference_prefix:
-            ref = self.settings.reference_prefix + "-" + ref
+        ref = generate_payment_reference(
+            self.event.slug,
+            payment.order.code,
+            self.event.settings.payment_sepadebit_reference_prefix,
+        )
 
         try:
             payment.info_data = {
